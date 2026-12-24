@@ -64,7 +64,7 @@
     .btn:hover { border-color: var(--sky); }
 
     .container {
-      max-width: 1080px;
+      max-width: 1020px;
       margin: 0 auto;
       padding: 36px 20px 84px;
     }
@@ -138,8 +138,11 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
+    }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .card {
       position: relative;
@@ -216,7 +219,7 @@
 
     <section>
       <div class="section-head">
-        <h2>15 Throwbacks</h2>
+        <h2>9 Throwbacks</h2>
         <span class="sub" id="status">Tap any photo to open</span>
       </div>
       <div class="grid" id="grid"></div>
@@ -230,13 +233,16 @@
   <script>
     const TARGET = new Date("2027-01-08T04:00:00+05:30").getTime();
 
-    // Edit these 15 captions to match your photos
     const CAPTIONS = [
-      "Where it all started", "Classic group chaos", "Late-night talks",
-      "Best road trip", "Zero planning, 100% vibes", "Unfiltered",
-      "Missing this crew", "Throwback #7", "Throwback #8",
-      "Throwback #9", "Throwback #10", "Throwback #11",
-      "Throwback #12", "Almost boarding", "Hyderabad awaits"
+      "Where it all started",
+      "Classic group chaos",
+      "Late-night talks",
+      "Best road trip",
+      "Zero planning, 100% vibes",
+      "Unfiltered",
+      "Missing this crew",
+      "Almost boarding",
+      "Hyderabad awaits"
     ];
 
     const intro = document.getElementById("intro");
