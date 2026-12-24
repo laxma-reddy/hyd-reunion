@@ -20,6 +20,7 @@
       background: radial-gradient(circle at 50% -10%, #15284a 0%, var(--bg) 62%);
       color: var(--text);
       min-height: 100vh;
+      overflow-x: hidden;
     }
 
     /* Intro Overlay */
@@ -60,8 +61,9 @@
       cursor: pointer;
       font-size: 0.9rem;
       backdrop-filter: blur(8px);
+      transition: border-color 0.2s ease, transform 0.2s ease;
     }
-    .btn:hover { border-color: var(--sky); }
+    .btn:hover { border-color: var(--sky); transform: translateY(-1px); }
 
     .container {
       max-width: 1020px;
@@ -97,6 +99,14 @@
       border-radius: 18px;
       padding: 20px 10px;
       text-align: center;
+      animation: subtleFloat 4.5s ease-in-out infinite;
+    }
+    .box:nth-child(2) { animation-delay: 0.3s; }
+    .box:nth-child(3) { animation-delay: 0.6s; }
+    .box:nth-child(4) { animation-delay: 0.9s; }
+    @keyframes subtleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
     }
     .num {
       font-size: clamp(2rem, 6vw, 3.4rem);
@@ -132,39 +142,100 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
+      align-items: center;
+      gap: 12px;
       margin-bottom: 14px;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
+    .section-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    @media (max-width: 640px) {
-      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    /* Auto-scrolling Filmstrip */
+    .marquee {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 20px;
+      padding: 22px 0;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
     }
+    .track {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      width: max-content;
+      animation: scrollStrip 38s linear infinite;
+      will-change: transform;
+    }
+    .marquee:hover .track,
+    .marquee:focus-within .track,
+    .marquee.paused .track {
+      animation-play-state: paused;
+    }
+    @keyframes scrollStrip {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
     .card {
       position: relative;
+      flex: 0 0 240px;
       aspect-ratio: 4 / 5;
       border-radius: 14px;
       overflow: hidden;
       background: var(--surface);
       border: 1px solid var(--border);
       cursor: pointer;
+      z-index: 1;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.32s ease;
+    }
+    @media (max-width: 640px) {
+      .card { flex-basis: 185px; }
+    }
+    .card:hover,
+    .card:focus-visible {
+      transform: scale(1.18);
+      z-index: 10;
+      border-color: var(--sky);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      outline: none;
     }
     .card img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
+      transition: transform 0.35s ease;
+      animation: kenBurns 12s ease-in-out infinite alternate;
+    }
+    .card:nth-child(even) img { animation-direction: alternate-reverse; }
+    .marquee:hover .card img,
+    .marquee:focus-within .card img,
+    .marquee.paused .card img {
+      animation-play-state: paused;
+    }
+    .card:hover img,
+    .card:focus-visible img {
+      transform: scale(1.04);
+    }
+    @keyframes kenBurns {
+      0% { transform: scale(1) translate3d(0, 0, 0); }
+      100% { transform: scale(1.08) translate3d(-1.5%, -1.5%, 0); }
     }
     .cap {
       position: absolute;
       inset: auto 0 0;
-      padding: 10px 12px;
+      padding: 12px;
       font-size: 0.84rem;
-      background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .track, .card img, .box { animation: none; }
     }
 
     #modal {
@@ -182,6 +253,11 @@
       max-width: min(92vw, 920px);
       max-height: 84vh;
       border-radius: 14px;
+      animation: zoomIn 0.25s ease;
+    }
+    @keyframes zoomIn {
+      from { transform: scale(0.94); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
     }
   </style>
 </head>
@@ -220,13 +296,18 @@
     <section>
       <div class="section-head">
         <h2>9 Throwbacks</h2>
-        <span class="sub" id="status">Tap any photo to open</span>
+        <div class="section-controls">
+          <span class="sub" id="status">Hover to enlarge · Click to open</span>
+          <button class="btn" id="scroll-toggle" type="button">Pause Scroll</button>
+        </div>
       </div>
-      <div class="grid" id="grid"></div>
+      <div class="marquee" id="marquee">
+        <div class="track" id="track"></div>
+      </div>
     </section>
   </main>
 
-  <div id="modal" onclick="this.classList.remove('open')">
+  <div id="modal" onclick="closeModal()">
     <img id="modal-img" alt="Memory preview" />
   </div>
 
@@ -235,15 +316,17 @@
 
     const CAPTIONS = [
       "Where it all started",
-      "Classic group chaos",
-      "Late-night talks",
       "Best road trip",
+      "Classic group chaos",
       "Zero planning, 100% vibes",
+      "Late-night talks",
       "Unfiltered",
-      "Missing this crew",
-      "Almost boarding",
-      "Hyderabad awaits"
+      "Caught mid-giggle",
+      "Since day one",
+      "Behaved for one photo"
     ];
+
+    const EXTENSIONS = ["jpg", "jpeg", "JPG", "JPEG", "png", "webp"];
 
     const intro = document.getElementById("intro");
     const vid = document.getElementById("intro-video");
@@ -278,29 +361,112 @@
     updateTimer();
     setInterval(updateTimer, 1000);
 
-    const grid = document.getElementById("grid");
+    const marquee = document.getElementById("marquee");
+    const track = document.getElementById("track");
+    const scrollToggle = document.getElementById("scroll-toggle");
     const modal = document.getElementById("modal");
     const modalImg = document.getElementById("modal-img");
 
-    CAPTIONS.forEach((caption, idx) => {
-      const num = String(idx + 1).padStart(2, "0");
-      const src = `./photos/${num}.jpg`;
+    let manualPause = false;
+    let modalOpen = false;
+
+    function syncPauseState() {
+      marquee.classList.toggle("paused", manualPause || modalOpen);
+      scrollToggle.textContent = manualPause ? "Resume Scroll" : "Pause Scroll";
+    }
+
+    scrollToggle.addEventListener("click", () => {
+      manualPause = !manualPause;
+      syncPauseState();
+    });
+
+    marquee.addEventListener("pointerdown", () => {
+      marquee.classList.add("paused");
+    });
+    marquee.addEventListener("pointerup", () => {
+      if (!modalOpen && !manualPause) marquee.classList.remove("paused");
+    });
+    marquee.addEventListener("pointercancel", () => {
+      if (!modalOpen && !manualPause) marquee.classList.remove("paused");
+    });
+
+    function openModal(src) {
+      if (!src) return;
+      modalOpen = true;
+      syncPauseState();
+      modalImg.src = src;
+      modal.classList.add("open");
+    }
+    function closeModal() {
+      modal.classList.remove("open");
+      modalOpen = false;
+      syncPauseState();
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modalOpen) closeModal();
+    });
+
+    function buildCandidates(num) {
+      const names = [String(num), String(num).padStart(2, "0")];
+      const list = [];
+      for (const name of names) {
+        for (const ext of EXTENSIONS) {
+          list.push(`./photos/${name}.${ext}`);
+        }
+      }
+      return list;
+    }
+
+    function loadWithFallback(img, card, num, onResolved) {
+      const candidates = buildCandidates(num);
+      let i = 0;
+      const tryNext = () => {
+        if (i >= candidates.length) {
+          card.style.display = "none";
+          return;
+        }
+        const candidate = candidates[i++];
+        img.onload = () => onResolved(candidate);
+        img.onerror = tryNext;
+        img.src = candidate;
+      };
+      tryNext();
+    }
+
+    function createCard(caption, idx) {
+      const num = idx + 1;
       const card = document.createElement("div");
       card.className = "card";
+      card.tabIndex = 0;
+
       const img = document.createElement("img");
-      img.src = src;
       img.alt = caption;
       img.loading = "lazy";
-      img.onerror = () => { card.style.display = "none"; };
+      img.style.animationDelay = `${-(idx * 1.4)}s`;
+
       const cap = document.createElement("div");
       cap.className = "cap";
       cap.textContent = caption;
+
       card.append(img, cap);
-      card.addEventListener("click", () => {
-        modalImg.src = src;
-        modal.classList.add("open");
+
+      let resolvedSrc = "";
+      loadWithFallback(img, card, num, (src) => {
+        resolvedSrc = src;
       });
-      grid.appendChild(card);
+
+      card.addEventListener("click", () => openModal(resolvedSrc));
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openModal(resolvedSrc);
+        }
+      });
+      return card;
+    }
+
+    [...CAPTIONS, ...CAPTIONS].forEach((caption, i) => {
+      track.appendChild(createCard(caption, i % CAPTIONS.length));
     });
   </script>
 </body>
