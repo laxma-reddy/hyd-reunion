@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UK → Hyderabad | 4 AM Touchdown Countdown</title>
+  <style>
+    :root {
+      --bg: #060a13;
+      --surface: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f4f7fc;
+      --muted: #9aa7bd;
+      --sky: #38bdf8;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at 50% -10%, #15284a 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Intro Overlay */
+    #intro {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    #intro.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #intro video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .intro-bar {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      gap: 10px;
+    }
+    .btn {
+      background: rgba(6, 10, 19, 0.8);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      backdrop-filter: blur(8px);
+    }
+    .btn:hover { border-color: var(--sky); }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 36px 20px 84px;
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .tag {
+      color: var(--sky);
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); margin-top: 6px; }
+    .sub { color: var(--muted); margin-top: 6px; }
+
+    .timer {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(70px, 1fr));
+      gap: 12px;
+      margin: 28px 0;
+    }
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 10px;
+      text-align: center;
+    }
+    .num {
+      font-size: clamp(2rem, 6vw, 3.4rem);
+      font-weight: 700;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+    .lbl {
+      color: var(--muted);
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    .perks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 38px;
+    }
+    .perk {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .perk strong { color: var(--text); display: block; margin-bottom: 4px; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cap {
+      position: absolute;
+      inset: auto 0 0;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+    }
+
+    #modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #modal.open { display: flex; }
+    #modal img {
+      max-width: min(92vw, 920px);
+      max-height: 84vh;
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="intro">
+    <video id="intro-video" src="./intro.mp4" autoplay muted playsinline></video>
+    <div class="intro-bar">
+      <button class="btn" id="mute-btn" type="button">Unmute</button>
+      <button class="btn" id="skip-btn" type="button">Skip to Countdown →</button>
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="top">
+      <div>
+        <div class="tag">UK → Hyderabad · Reunion Countdown</div>
+        <h1>Landing at RGIA · 4:00 AM IST</h1>
+        <p class="sub">Departing UK Jan 7 · Touchdown Jan 8, 2027</p>
+      </div>
+      <button class="btn" id="replay-btn" type="button">Replay Flight Intro</button>
+    </div>
+
+    <section class="timer" aria-label="Countdown timer">
+      <div class="box"><div class="num" id="d">--</div><div class="lbl">Days</div></div>
+      <div class="box"><div class="num" id="h">--</div><div class="lbl">Hours</div></div>
+      <div class="box"><div class="num" id="m">--</div><div class="lbl">Minutes</div></div>
+      <div class="box"><div class="num" id="s">--</div><div class="lbl">Seconds</div></div>
+    </section>
+
+    <section class="perks">
+      <div class="perk"><strong>Pickup Crew</strong>Tracking arrivals &amp; luggage exit</div>
+      <div class="perk"><strong>4 AM Fuel</strong>Irani chai + Osmania biscuits on standby</div>
+      <div class="perk"><strong>First Stop</strong>Biryani &amp; catch-up session</div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>15 Throwbacks</h2>
+        <span class="sub" id="status">Tap any photo to open</span>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+
+  <div id="modal" onclick="this.classList.remove('open')">
+    <img id="modal-img" alt="Memory preview" />
+  </div>
+
+  <script>
+    const TARGET = new Date("2027-01-08T04:00:00+05:30").getTime();
+
+    // Edit these 15 captions to match your photos
+    const CAPTIONS = [
+      "Where it all started", "Classic group chaos", "Late-night talks",
+      "Best road trip", "Zero planning, 100% vibes", "Unfiltered",
+      "Missing this crew", "Throwback #7", "Throwback #8",
+      "Throwback #9", "Throwback #10", "Throwback #11",
+      "Throwback #12", "Almost boarding", "Hyderabad awaits"
+    ];
+
+    const intro = document.getElementById("intro");
+    const vid = document.getElementById("intro-video");
+    const hideIntro = () => intro.classList.add("done");
+
+    vid.addEventListener("ended", hideIntro);
+    vid.addEventListener("error", hideIntro);
+    document.getElementById("skip-btn").addEventListener("click", hideIntro);
+    document.getElementById("replay-btn").addEventListener("click", () => {
+      intro.classList.remove("done");
+      vid.currentTime = 0;
+      vid.play().catch(() => {});
+    });
+    document.getElementById("mute-btn").addEventListener("click", (e) => {
+      vid.muted = !vid.muted;
+      e.target.textContent = vid.muted ? "Unmute" : "Mute";
+    });
+
+    const pad = (n) => String(Math.max(0, n)).padStart(2, "0");
+    function updateTimer() {
+      const diff = TARGET - Date.now();
+      if (diff <= 0) {
+        ["d", "h", "m", "s"].forEach((id) => (document.getElementById(id).textContent = "00"));
+        document.getElementById("status").textContent = "Touchdown in Hyderabad!";
+        return;
+      }
+      document.getElementById("d").textContent = pad(Math.floor(diff / 86400000));
+      document.getElementById("h").textContent = pad(Math.floor((diff / 3600000) % 24));
+      document.getElementById("m").textContent = pad(Math.floor((diff / 60000) % 60));
+      document.getElementById("s").textContent = pad(Math.floor((diff / 1000) % 60));
+    }
+    updateTimer();
+    setInterval(updateTimer, 1000);
+
+    const grid = document.getElementById("grid");
+    const modal = document.getElementById("modal");
+    const modalImg = document.getElementById("modal-img");
+
+    CAPTIONS.forEach((caption, idx) => {
+      const num = String(idx + 1).padStart(2, "0");
+      const src = `./photos/${num}.jpg`;
+      const card = document.createElement("div");
+      card.className = "card";
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = caption;
+      img.loading = "lazy";
+      img.onerror = () => { card.style.display = "none"; };
+      const cap = document.createElement("div");
+      cap.className = "cap";
+      cap.textContent = caption;
+      card.append(img, cap);
+      card.addEventListener("click", () => {
+        modalImg.src = src;
+        modal.classList.add("open");
+      });
+      grid.appendChild(card);
+    });
+  </script>
+</body>
+</html>
