@@ -152,21 +152,24 @@
       flex-wrap: wrap;
     }
 
-    /* Mobile-safe Auto-scrolling Filmstrip */
+    /* iOS-safe Auto-scrolling Filmstrip */
     .marquee {
       position: relative;
       width: 100%;
-      overflow: hidden;
+      overflow-x: auto;
+      overflow-y: hidden;
       border-radius: 18px;
       padding: 18px 0;
-      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
     }
+    .marquee::-webkit-scrollbar { display: none; }
     .track {
       display: flex;
       align-items: center;
       gap: 14px;
       width: max-content;
-      animation: scrollStrip 36s linear infinite;
+      animation: scrollStrip 40s linear infinite;
     }
     .marquee.paused .track {
       animation-play-state: paused;
@@ -179,7 +182,7 @@
     .card {
       position: relative;
       flex: 0 0 180px;
-      aspect-ratio: 4 / 5;
+      height: 225px;
       border-radius: 14px;
       overflow: hidden;
       background: var(--surface);
@@ -189,7 +192,7 @@
       transition: transform 0.28s ease, border-color 0.25s ease;
     }
     @media (min-width: 641px) {
-      .card { flex-basis: 235px; }
+      .card { flex-basis: 235px; height: 294px; }
       .marquee:hover .track { animation-play-state: paused; }
       .card:hover {
         transform: scale(1.16);
@@ -267,7 +270,7 @@
 
     <section>
       <div class="section-head">
-        <h2>9 Throwbacks</h2>
+        <h2>10 Throwbacks</h2>
         <div class="section-controls">
           <span class="sub" id="status">Tap any photo to open</span>
           <button class="btn" id="scroll-toggle" type="button">Pause Scroll</button>
@@ -295,7 +298,8 @@
       "Unfiltered",
       "Caught mid-giggle",
       "Since day one",
-      "Behaved for one photo"
+      "Behaved for one photo",
+      "The usual suspects"
     ];
 
     const EXTENSIONS = ["jpg", "jpeg", "JPG", "JPEG", "png", "webp"];
@@ -379,20 +383,28 @@
       return list;
     }
 
-    function loadWithFallback(img, card, num, onResolved) {
+    // Resolve each photo number once so both copies in the loop use the exact same URL
+    const resolvedCache = new Map();
+    function resolvePhotoSrc(num) {
+      if (resolvedCache.has(num)) return resolvedCache.get(num);
       const candidates = buildCandidates(num);
-      let i = 0;
-      const tryNext = () => {
-        if (i >= candidates.length) {
-          card.style.display = "none";
-          return;
-        }
-        const candidate = candidates[i++];
-        img.onload = () => onResolved(candidate);
-        img.onerror = tryNext;
-        img.src = candidate;
-      };
-      tryNext();
+      const promise = new Promise((resolve) => {
+        let i = 0;
+        const probe = new Image();
+        const tryNext = () => {
+          if (i >= candidates.length) {
+            resolve("");
+            return;
+          }
+          const candidate = candidates[i++];
+          probe.onload = () => resolve(candidate);
+          probe.onerror = tryNext;
+          probe.src = candidate;
+        };
+        tryNext();
+      });
+      resolvedCache.set(num, promise);
+      return promise;
     }
 
     function createCard(caption, idx) {
@@ -402,7 +414,6 @@
 
       const img = document.createElement("img");
       img.alt = caption;
-      img.decoding = "async";
 
       const cap = document.createElement("div");
       cap.className = "cap";
@@ -411,11 +422,15 @@
       card.append(img, cap);
 
       let resolvedSrc = "";
-      loadWithFallback(img, card, num, (src) => {
+      resolvePhotoSrc(num).then((src) => {
+        if (!src) {
+          card.style.display = "none";
+          return;
+        }
         resolvedSrc = src;
+        img.src = src;
       });
 
-      // Distinguish a clean tap from a vertical/horizontal finger drag
       let startX = 0;
       let startY = 0;
       let moved = false;
