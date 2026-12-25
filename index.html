@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>UK → Hyderabad | 4 AM Touchdown Countdown</title>
+  <title>UK → Hyderabad | 5 AM Touchdown Countdown</title>
   <style>
     :root {
       --bg: #060a13;
@@ -14,7 +14,7 @@
       --sky: #38bdf8;
       --gold: #f59e0b;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       max-width: 100%;
@@ -169,6 +169,7 @@
       align-items: center;
       gap: 14px;
       width: max-content;
+      will-change: transform;
       animation: scrollStrip 40s linear infinite;
     }
     .marquee.paused .track {
@@ -185,11 +186,22 @@
       height: 225px;
       border-radius: 14px;
       overflow: hidden;
-      background: var(--surface);
+      background: linear-gradient(160deg, rgba(56, 189, 248, 0.14), rgba(255, 255, 255, 0.04));
       border: 1px solid var(--border);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: transform 0.28s ease, border-color 0.25s ease;
+    }
+    .card.missing::before {
+      content: "Photo not found in ./photoss/";
+      position: absolute;
+      inset: 0 12px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
     }
     @media (min-width: 641px) {
       .card { flex-basis: 235px; height: 294px; }
@@ -249,8 +261,8 @@
     <div class="top">
       <div>
         <div class="tag">UK → Hyderabad · Reunion Countdown</div>
-        <h1>Landing at RGIA · 4:00 AM IST</h1>
-        <p class="sub">Departing UK Jan 7 · Touchdown Jan 8, 2027</p>
+        <h1>Landing at RGIA · 5:00 AM IST</h1>
+        <p class="sub">Departing UK Jan 3 · Touchdown Jan 4, 2027</p>
       </div>
       <button class="btn" id="replay-btn" type="button">Replay Flight Intro</button>
     </div>
@@ -264,7 +276,7 @@
 
     <section class="perks">
       <div class="perk"><strong>Pickup Crew</strong>Tracking arrivals &amp; luggage exit</div>
-      <div class="perk"><strong>4 AM Fuel</strong>Irani chai + Osmania biscuits on standby</div>
+      <div class="perk"><strong>5 AM Fuel</strong>Irani chai + Osmania biscuits on standby</div>
       <div class="perk"><strong>First Stop</strong>Biryani &amp; catch-up session</div>
     </section>
 
@@ -282,12 +294,12 @@
     </section>
   </main>
 
-  <div id="modal" onclick="closeModal()">
+  <div id="modal" role="dialog" aria-modal="true" aria-label="Photo preview">
     <img id="modal-img" alt="Memory preview" />
   </div>
 
   <script>
-    const TARGET = new Date("2027-01-08T04:00:00+05:30").getTime();
+    const TARGET = new Date("2027-01-04T05:00:00+05:30").getTime();
 
     const CAPTIONS = [
       "Where it all started",
@@ -342,6 +354,7 @@
     const scrollToggle = document.getElementById("scroll-toggle");
     const modal = document.getElementById("modal");
     const modalImg = document.getElementById("modal-img");
+    const statusEl = document.getElementById("status");
 
     let manualPause = false;
     let modalOpen = false;
@@ -356,18 +369,21 @@
       syncPauseState();
     });
 
-    function openModal(src) {
+    function openModal(src, altText) {
       if (!src) return;
       modalOpen = true;
       syncPauseState();
+      modalImg.alt = altText || "Memory preview";
       modalImg.src = src;
       modal.classList.add("open");
     }
     function closeModal() {
       modal.classList.remove("open");
+      modalImg.removeAttribute("src");
       modalOpen = false;
       syncPauseState();
     }
+    modal.addEventListener("click", closeModal);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && modalOpen) closeModal();
     });
@@ -383,26 +399,28 @@
       return list;
     }
 
-    // Resolve each photo number once so both copies in the loop use the exact same URL
     const resolvedCache = new Map();
     function resolvePhotoSrc(num) {
       if (resolvedCache.has(num)) return resolvedCache.get(num);
       const candidates = buildCandidates(num);
+
       const promise = new Promise((resolve) => {
         let i = 0;
-        const probe = new Image();
         const tryNext = () => {
           if (i >= candidates.length) {
             resolve("");
             return;
           }
           const candidate = candidates[i++];
+          const probe = new Image();
+          probe.decoding = "async";
           probe.onload = () => resolve(candidate);
           probe.onerror = tryNext;
           probe.src = candidate;
         };
         tryNext();
       });
+
       resolvedCache.set(num, promise);
       return promise;
     }
@@ -414,6 +432,7 @@
 
       const img = document.createElement("img");
       img.alt = caption;
+      img.decoding = "async";
 
       const cap = document.createElement("div");
       cap.className = "cap";
@@ -424,11 +443,16 @@
       let resolvedSrc = "";
       resolvePhotoSrc(num).then((src) => {
         if (!src) {
-          card.style.display = "none";
+          card.classList.add("missing");
+          statusEl.textContent = "Check ./photoss/ filenames (1.jpg..10.jpg)";
           return;
         }
         resolvedSrc = src;
         img.src = src;
+      });
+
+      img.addEventListener("error", () => {
+        card.classList.add("missing");
       });
 
       let startX = 0;
@@ -451,7 +475,7 @@
       };
       card.addEventListener("pointerup", () => {
         releasePointer();
-        if (!moved) openModal(resolvedSrc);
+        if (!moved && resolvedSrc) openModal(resolvedSrc, caption);
       });
       card.addEventListener("pointercancel", releasePointer);
 
